@@ -8,6 +8,17 @@ where an action looks current but calls an old one inside.
 
 ## Use
 
+As a workflow step (after `actions/checkout`):
+
+```yaml
+- uses: actions/checkout@v5
+- uses: chazp321uk/actions-runtime-check@v1
+```
+
+The findings appear in the job log and the run summary. Set `fail-on-findings: false` to report without failing the job.
+
+Or run it on your own machine:
+
 ```
 python3 check.py /path/to/your/repo
 ```

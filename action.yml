@@ -1,0 +1,47 @@
+name: 'Actions runtime check'
+description: 'Lists the GitHub Actions in your workflows that still declare a removed Node runtime (node12, node16, node20)'
+author: 'chazp321uk'
+branding:
+  icon: 'check-circle'
+  color: 'blue'
+inputs:
+  path:
+    description: 'Folder of the checked-out repository to read'
+    required: false
+    default: '.'
+  fail-on-findings:
+    description: 'Fail the step when an action on a removed runtime is found (true or false)'
+    required: false
+    default: 'true'
+outputs:
+  found:
+    description: 'Number of action references on a removed runtime'
+    value: ${{ steps.check.outputs.found }}
+runs:
+  using: 'composite'
+  steps:
+    - id: check
+      shell: bash
+      env:
+        ARC_PATH: ${{ inputs.path }}
+        ARC_FAIL: ${{ inputs.fail-on-findings }}
+      run: |
+        set +e
+        python3 "$GITHUB_ACTION_PATH/check.py" "$ARC_PATH" > "$RUNNER_TEMP/actions-runtime-check.txt"
+        code=$?
+        cat "$RUNNER_TEMP/actions-runtime-check.txt"
+        found=$(grep -c '^REMOVED RUNTIME' "$RUNNER_TEMP/actions-runtime-check.txt")
+        echo "found=$found" >> "$GITHUB_OUTPUT"
+        {
+          echo '### Actions runtime check'
+          echo
+          echo '```'
+          cat "$RUNNER_TEMP/actions-runtime-check.txt"
+          echo '```'
+          if [ "$found" -gt 0 ]; then
+            echo
+            echo 'This check lists the old references and does not edit your workflows. A patch that moves each one to a version whose inputs are re-checked is at https://proven-fix.cinder457345.workers.dev/s/actions?ref=gh-action (free check first; full report GBP 15, one-off).'
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+        if [ "$code" -ne 0 ] && [ "$ARC_FAIL" != "false" ]; then exit "$code"; fi
+        exit 0
